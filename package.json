@@ -1,0 +1,14 @@
+{
+  "name": "auto-phone-line",
+  "version": "1.0.0",
+  "description": "AUTO from WALL-E as a callable phone line — MacinTalk voice, Lumo brain, Vapi telephony — plus a personal-agent route with desktop tools.",
+  "main": "phone-server.js",
+  "scripts": {
+    "web": "node server.js",
+    "phone": "node phone-server.js",
+    "audit": "python3 voice_audit.py"
+  },
+  "keywords": ["walle", "auto", "voice", "macintalk", "tts", "lumo", "vapi", "twilio", "personal-agent"],
+  "license": "MIT",
+  "engines": { "node": ">=18" }
+}

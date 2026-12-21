@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AUTO — Voice Interface</title>
+<style>
+  :root{
+    --bg:#070b0f; --panel:#0d141b; --panel-2:#111b24; --line:#1d2c38;
+    --text:#e8f1f6; --muted:#8fa6b4; --accent:#37d3c9; --accent-dim:#1e6b66;
+    --warn:#ffb454; --bad:#ff6b6b;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; background:radial-gradient(1200px 600px at 50% -10%, #0e1a22 0%, var(--bg) 60%);
+    color:var(--text); font:15px/1.5 -apple-system,BlinkMacSystemFont,"SF Mono",Menlo,Consolas,monospace;
+    display:flex; flex-direction:column; align-items:center;
+  }
+  header{width:100%; max-width:860px; padding:22px 20px 8px; display:flex; align-items:center; gap:14px}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent)}
+  .dot.listening{background:var(--warn); box-shadow:0 0 14px var(--warn); animation:pulse 1s infinite}
+  .dot.thinking{background:var(--accent); animation:pulse .6s infinite}
+  .dot.speaking{background:#7aa2ff; box-shadow:0 0 14px #7aa2ff}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+  h1{font-size:15px; letter-spacing:.28em; margin:0; font-weight:600}
+  .sub{color:var(--muted); font-size:12px; margin-left:auto; letter-spacing:.08em}
+
+  main{width:100%; max-width:860px; flex:1; display:flex; flex-direction:column; padding:8px 20px 20px; gap:14px}
+
+  #log{flex:1; min-height:220px; overflow-y:auto; background:linear-gradient(180deg,var(--panel) 0%, #0a1017 100%);
+       border:1px solid var(--line); border-radius:14px; padding:18px; display:flex; flex-direction:column; gap:12px}
+  .msg{max-width:85%; padding:10px 14px; border-radius:12px; white-space:pre-wrap; word-wrap:break-word}
+  .msg.user{align-self:flex-end; background:#12222d; border:1px solid #1f3a4a; color:#cfe6f2}
+  .msg.auto{align-self:flex-start; background:#0f1a16; border:1px solid #1c3a33; color:#d9f5ef}
+  .msg.auto .who{color:var(--accent); font-size:11px; letter-spacing:.2em; display:block; margin-bottom:4px}
+  .msg.sys{align-self:center; color:var(--muted); font-size:12.5px; background:transparent; border:1px dashed var(--line); padding:6px 12px}
+  .msg.err{align-self:center; color:var(--bad); font-size:12.5px; border:1px solid #422; background:#1a0f0f}
+
+  .controls{display:flex; gap:10px; align-items:stretch; flex-wrap:wrap}
+  #talk{
+    flex:1; min-width:220px; padding:16px 18px; border-radius:14px; border:1px solid var(--accent-dim);
+    background:linear-gradient(180deg,#103b38,#0c2a28); color:#d9fffb; font:inherit; font-weight:600;
+    letter-spacing:.12em; text-transform:uppercase; cursor:pointer; transition:.15s;
+  }
+  #talk:hover{border-color:var(--accent); box-shadow:0 0 0 3px rgba(55,211,201,.12)}
+  #talk:active{transform:translateY(1px)}
+  #talk.live{background:linear-gradient(180deg,#3a2a10,#2a1e0c); border-color:var(--warn); color:#ffe6bf}
+  #talk:disabled{opacity:.5; cursor:not-allowed}
+
+  .row{display:flex; gap:10px; align-items:center; flex-wrap:wrap; font-size:12.5px; color:var(--muted)}
+  select, input[type=range]{accent-color:var(--accent)}
+  select{background:var(--panel-2); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:6px 8px; font:inherit}
+  #typed{flex:1; min-width:200px; background:var(--panel-2); border:1px solid var(--line); border-radius:10px;
+         padding:11px 13px; color:var(--text); font:inherit}
+  #typed:focus{outline:none; border-color:var(--accent-dim)}
+  #send{background:var(--panel-2); border:1px solid var(--line); border-radius:10px; color:var(--text); padding:0 16px; cursor:pointer; font:inherit}
+  #send:hover{border-color:var(--accent-dim)}
+  label{display:flex; align-items:center; gap:6px}
+  .foot{color:#5f7383; font-size:11px; text-align:center; padding-bottom:14px; letter-spacing:.05em}
+  audio{display:none}
+</style>
+</head>
+<body>
+<header>
+  <span id="dot" class="dot"></span>
+  <h1>AUTO</h1>
+  <span class="sub" id="statusText">STANDBY</span>
+</header>
+
+<main>
+  <div id="log" aria-live="polite"></div>
+
+  <div class="controls">
+    <button id="talk" type="button">● Hold to Talk</button>
+  </div>
+
+  <div class="row">
+    <input id="typed" type="text" placeholder="…or type a directive and press Enter" autocomplete="off">
+    <button id="send" type="button">Send</button>
+  </div>
+
+  <div class="row">
+    <label>Rate <input id="rate" type="range" min="120" max="240" value="145" step="5"></label>
+    <span id="rateVal">145</span>
+    <label title="Deep pitch, clockwork tick, machinery hum"><input id="fx" type="checkbox" checked> AUTO FX</label>
+    <label><input id="speak" type="checkbox" checked> Speak replies</label>
+    <button id="clear" type="button" style="margin-left:auto;background:var(--panel-2);border:1px solid var(--line);border-radius:8px;color:var(--muted);padding:6px 10px;cursor:pointer;font:inherit">Clear</button>
+  </div>
+</main>
+<div class="foot">Lumo API · AUTO persona · local voice synthesis</div>
+<audio id="player"></audio>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const log = $('log'), dot = $('dot'), statusText = $('statusText');
+  const talkBtn = $('talk'), typed = $('typed'), sendBtn = $('send');
+  const rate = $('rate'), rateVal = $('rateVal');
+  const speakChk = $('speak'), player = $('player'), fxChk = $('fx');
+
+  const history = [];            // {role, content}
+  let listening = false;
+  let recognizing = null;
+  let busy = false;
+
+  // ---------- speech recognition (Web Speech API) ----------
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const srSupported = Boolean(SR);
+
+  function setStatus(mode, label) {
+    dot.className = 'dot' + (mode ? ' ' + mode : '');
+    statusText.textContent = label;
+  }
+
+  function addMsg(kind, text) {
+    const el = document.createElement('div');
+    el.className = 'msg ' + kind;
+    if (kind === 'auto') {
+      const who = document.createElement('span'); who.className = 'who'; who.textContent = 'AUTO';
+      el.appendChild(who);
+      el.appendChild(document.createTextNode(text));
+    } else {
+      el.textContent = text;
+    }
+    log.appendChild(el);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function startListening() {
+    if (!srSupported) { addMsg('sys', 'Speech recognition is not available in this browser. Use Chrome or Edge, or type below.'); return; }
+    if (listening) return;
+    recognizing = new SR();
+    recognizing.lang = 'en-US';
+    recognizing.interimResults = true;
+    recognizing.continuous = false;
+    recognizing.maxAlternatives = 1;
+
+    let finalText = '';
+    recognizing.onresult = (ev) => {
+      let interim = '';
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        const t = ev.results[i][0].transcript;
+        if (ev.results[i].isFinal) finalText += t; else interim += t;
+      }
+      typed.value = (finalText || interim).trim();
+    };
+    recognizing.onerror = (ev) => {
+      if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed')
+        addMsg('err', 'Microphone permission was denied. Allow mic access in the browser and retry.');
+      else if (ev.error !== 'aborted' && ev.error !== 'no-speech')
+        addMsg('err', 'Speech recognition error: ' + ev.error);
+    };
+    recognizing.onend = () => {
+      listening = false;
+      talkBtn.classList.remove('live');
+      talkBtn.textContent = '● Hold to Talk';
+      setStatus('', 'STANDBY');
+      if (typed.value.trim()) send(typed.value.trim());
+    };
+    try {
+      recognizing.start();
+      listening = true;
+      talkBtn.classList.add('live');
+      talkBtn.textContent = '■ Listening…';
+      setStatus('listening', 'LISTENING');
+    } catch (e) {
+      addMsg('err', 'Could not start listening: ' + e.message);
+    }
+  }
+
+  function stopListening() {
+    if (recognizing && listening) { try { recognizing.stop(); } catch {} }
+  }
+
+  // ---------- talk button: hold-to-talk (mouse/touch/keyboard) ----------
+  talkBtn.addEventListener('mousedown', startListening);
+  talkBtn.addEventListener('mouseup', stopListening);
+  talkBtn.addEventListener('mouseleave', stopListening);
+  talkBtn.addEventListener('touchstart', (e) => { e.preventDefault(); startListening(); }, { passive: false });
+  talkBtn.addEventListener('touchend', (e) => { e.preventDefault(); stopListening(); });
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' && document.activeElement !== typed && !listening && !busy) { e.preventDefault(); startListening(); }
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'Space' && document.activeElement !== typed) stopListening();
+  });
+
+  // ---------- send flow: text -> Lumo -> TTS ----------
+  async function send(text) {
+    if (busy || !text) return;
+    busy = true;
+    typed.value = '';
+    addMsg('user', text);
+    setStatus('thinking', 'PROCESSING');
+    talkBtn.disabled = true;
+
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: text, history: history.slice(-16) }),
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) throw new Error(data.error || ('HTTP ' + res.status));
+      const reply = (data.reply || '').trim() || '(no reply)';
+      addMsg('auto', reply);
+      history.push({ role: 'user', content: text }, { role: 'assistant', content: reply });
+      if (speakChk.checked) await speak(reply);
+      else setStatus('', 'STANDBY');
+    } catch (e) {
+      addMsg('err', String(e.message || e));
+      setStatus('', 'STANDBY');
+    } finally {
+      busy = false;
+      talkBtn.disabled = false;
+    }
+  }
+
+  async function speak(text) {
+    setStatus('speaking', 'SPEAKING');
+    try {
+      const res = await fetch('/api/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text, voice: 'Ralph', rate: Number(rate.value), fx: fxChk.checked }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || ('TTS HTTP ' + res.status));
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      player.src = url;
+      await new Promise((resolve) => {
+        player.onended = resolve; player.onerror = resolve;
+        player.play().catch(resolve);
+      });
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      addMsg('err', 'Voice output failed: ' + e.message);
+    } finally {
+      setStatus('', 'STANDBY');
+    }
+  }
+
+  sendBtn.addEventListener('click', () => send(typed.value.trim()));
+  typed.addEventListener('keydown', (e) => { if (e.key === 'Enter') send(typed.value.trim()); });
+  rate.addEventListener('input', () => { rateVal.textContent = rate.value; });
+  $('clear').addEventListener('click', () => { log.innerHTML = ''; history.length = 0; addMsg('sys', 'Session cleared. Systems online. State your directive.'); });
+
+  // ---------- boot ----------
+  (async () => {
+    addMsg('sys', 'Systems online. State your directive.');
+    try {
+      const h = await (await fetch('/api/health')).json();
+      if (!h.keyConfigured) addMsg('err', 'LUMO_API_KEY is not configured on the server. Add it to auto-app/.env and restart.');
+      if (h.platform !== 'darwin') addMsg('sys', 'Voice output requires macOS (say). Replies will appear as text only on this machine.');
+    } catch (e) {
+      addMsg('err', 'Server unreachable: ' + e.message);
+    }
+  })();
+})();
+</script>
+</body>
+</html>

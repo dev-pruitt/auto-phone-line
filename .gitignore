@@ -1,0 +1,6 @@
+.env
+node_modules/
+agent-queue.json
+*.wav
+assets/
+.DS_Store

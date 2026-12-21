@@ -1,0 +1,4 @@
+A current  (0.91 resample, EQ cuts)   f0 48.9
+B light    (0.955 resample, no cuts)   f0 51.6
+C native   (pbas42 only, no resample)  f0 53.9
+D presence (0.91 + +3dB @1.5k/2.5k)    f0 48.8

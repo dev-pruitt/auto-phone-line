@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AUTO — Voice Lab (no API credits used)</title>
+<style>
+  :root{ --bg:#070b0f; --panel:#0d141b; --panel-2:#111b24; --line:#1d2c38; --text:#e8f1f6; --muted:#8fa6b4; --accent:#37d3c9; --accent-dim:#1e6b66; }
+  *{box-sizing:border-box}
+  body{margin:0; background:radial-gradient(1200px 600px at 50% -10%, #0e1a22 0%, var(--bg) 60%); color:var(--text);
+       font:14px/1.5 -apple-system,BlinkMacSystemFont,"SF Mono",Menlo,Consolas,monospace; display:flex; flex-direction:column; align-items:center}
+  header{width:100%; max-width:760px; padding:20px 20px 6px; display:flex; align-items:baseline; gap:12px}
+  h1{font-size:14px; letter-spacing:.28em; margin:0}
+  .hint{color:var(--muted); font-size:11.5px; margin-left:auto}
+  main{width:100%; max-width:760px; padding:8px 20px 30px; display:flex; flex-direction:column; gap:14px}
+  .card{background:linear-gradient(180deg,var(--panel) 0%, #0a1017 100%); border:1px solid var(--line); border-radius:14px; padding:16px}
+  label{display:block; color:var(--muted); font-size:12px; margin-bottom:4px; letter-spacing:.05em}
+  input[type=text]{width:100%; background:var(--panel-2); border:1px solid var(--line); border-radius:10px; padding:11px 13px; color:var(--text); font:inherit}
+  input[type=text]:focus{outline:none; border-color:var(--accent-dim)}
+  .grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px 16px}
+  .ctl{display:flex; flex-direction:column}
+  .ctl .v{color:var(--accent); font-size:12px; float:right}
+  input[type=range]{width:100%; accent-color:var(--accent)}
+  .row{display:flex; gap:10px; align-items:center; margin-top:14px; flex-wrap:wrap}
+  button{padding:13px 20px; border-radius:12px; border:1px solid var(--accent-dim); background:linear-gradient(180deg,#103b38,#0c2a28);
+         color:#d9fffb; font:inherit; font-weight:600; letter-spacing:.1em; text-transform:uppercase; cursor:pointer}
+  button:hover{border-color:var(--accent)}
+  button.sec{background:var(--panel-2); border-color:var(--line); color:var(--text); font-weight:400; letter-spacing:.02em; text-transform:none}
+  #out{color:var(--muted); font-size:12px}
+  code{background:#0a1520; border:1px solid var(--line); border-radius:6px; padding:2px 6px; color:#a9d8d2; font-size:12px}
+  .foot{color:#5f7383; font-size:11px; text-align:center; padding-bottom:16px}
+</style>
+</head>
+<body>
+<header>
+  <h1>AUTO · VOICE LAB</h1>
+  <span class="hint">local &nbsp;say&nbsp; + ffmpeg — no Lumo API, no credits</span>
+</header>
+
+<main>
+  <div class="card">
+    <label>Line to speak</label>
+    <input id="text" type="text" value="Captain, you were needed in the bridge.">
+    <div class="row" id="presets"></div>
+  </div>
+
+  <div class="card">
+    <div class="grid">
+      <div class="ctl"><label>Rate (say wpm) <span class="v" id="rateV"></span></label><input id="rate" type="range" min="120" max="220" step="1" value="145"></div>
+      <div class="ctl"><label>Crush bits <span class="v" id="crushBitsV"></span></label><input id="crushBits" type="range" min="4" max="16" step="1" value="16"></div>
+      <div class="ctl"><label>Crush mix <span class="v" id="crushMixV"></span></label><input id="crushMix" type="range" min="0" max="0.8" step="0.01" value="0.15"></div>
+      <div class="ctl"><label>Tick volume <span class="v" id="tickVolV"></span></label><input id="tickVol" type="range" min="0" max="0.20" step="0.005" value="0.01"></div>
+      <div class="ctl"><label>Tick interval (s) <span class="v" id="tickRateV"></span></label><input id="tickRate" type="range" min="0.1" max="1.2" step="0.01" value="0.42"></div>
+      <div class="ctl"><label>Tick pitch (Hz) <span class="v" id="tickHzV"></span></label><input id="tickHz" type="range" min="400" max="3000" step="25" value="1500"></div>
+      <div class="ctl"><label>Hum volume <span class="v" id="humVolV"></span></label><input id="humVol" type="range" min="0" max="0.20" step="0.005" value="0"></div>
+      <div class="ctl"><label>Hum pitch (Hz) <span class="v" id="humHzV"></span></label><input id="humHz" type="range" min="25" max="120" step="1" value="52"></div>
+    </div>
+    <div class="row">
+      <button id="play">▶ Hear it</button>
+      <button id="copy" class="sec">Copy values → server.js</button>
+      <span id="out"></span>
+    </div>
+  </div>
+</main>
+<div class="foot">Tune here, then the winning numbers go into <code>server.js</code> constants.</div>
+<audio id="player"></audio>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const player = $('player');
+  const ids = ['rate','crushBits','crushMix','tickVol','tickRate','tickHz','humVol','humHz'];
+  const DEFAULTS = { rate:145, crushBits:16, crushMix:0.15, tickVol:0.01, tickRate:0.42, tickHz:1500, humVol:0, humHz:52 };
+
+  const PRESETS = {
+    'current': DEFAULTS,
+    'no tick': { ...DEFAULTS, tickVol:0 },
+    'clean':   { ...DEFAULTS, crushMix:0, tickVol:0.008 },
+  };
+
+  const presetBox = $('presets');
+  Object.keys(PRESETS).forEach((name) => {
+    const b = document.createElement('button');
+    b.className = 'sec'; b.type = 'button'; b.textContent = name;
+    b.onclick = () => { const p = PRESETS[name]; ids.forEach(k => { $(k).value = p[k]; }); refresh(); };
+    presetBox.appendChild(b);
+  });
+
+  function refresh() {
+    ids.forEach(k => { const el = $(k); $(k + 'V').textContent = el.value; });
+  }
+  ids.forEach(k => $(k).addEventListener('input', refresh));
+  refresh();
+
+  async function play() {
+    $('out').textContent = 'rendering…';
+    const body = { text: $('text').value, voice: 'Ralph', fx: true };
+    ids.forEach(k => body[k] = Number($(k).value));
+    try {
+      const res = await fetch('/api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error(e.error || ('HTTP ' + res.status)); }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      player.src = url;
+      await player.play();
+      $('out').textContent = 'playing';
+    } catch (e) { $('out').textContent = 'error: ' + e.message; }
+  }
+  $('play').onclick = play;
+
+  $('copy').onclick = async () => {
+    const s = ids.map(k => `${k}=${$(k).value}`).join('  ');
+    try { await navigator.clipboard.writeText(s); $('out').textContent = 'copied: ' + s; }
+    catch { $('out').textContent = s; }
+  };
+})();
+</script>
+</body>
+</html>

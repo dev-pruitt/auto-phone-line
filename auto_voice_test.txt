@@ -1,0 +1,45 @@
+AUTO phone voice audit — index of /tmp/auto_voice_test.wav
+total 77.5s, 14 lines, 0.85s gaps
+
+[  0.00s] nominal final-l          f0 med  49.6 p95    64  
+          "All systems nominal."
+
+[  1.19s] nominal mid-sentence     f0 med  49.5 p95    64  
+          "All systems nominal, Captain."
+
+[  3.99s] nominal twice            f0 med  47.4 p95    97  
+          "Systems nominal. Nominal, repeat, nominal."
+
+[  7.76s] needed vs eaten          f0 med  46.1 p95    71  
+          "Captain, you were needed on the bridge."
+
+[ 10.67s] needed clean             f0 med  46.8 p95    65  
+          "You were needed. You are needed. You will be needed."
+
+[ 13.98s] final-l words            f0 med  47.3 p95    73  
+          "The Axiom is still in control."
+
+[ 16.61s] final-n words            f0 med  50.7 p95    92  
+          "Systems online. Scan complete. Threat is gone."
+
+[ 20.45s] -al / -el words          f0 med  51.4 p95    69  
+          "Access denied. Protocol level nominal."
+
+[ 23.81s] long multi-clause        f0 med  47.2 p95    83  
+          "Captain, the Axiom has altered course, and all systems remain nominal."
+
+[ 29.13s] three short sentences    f0 med  50.1 p95    66  
+          "Systems online. Course locked. All systems nominal."
+
+[ 33.18s] question                 f0 med  48.5 p95    94  rise=OK
+          "Captain, are you ready to proceed?"
+
+[ 36.08s] commands                 f0 med  50.5 p95    89  
+          "Access denied. Access granted. AUTO online."
+
+[ 39.97s] digits                   f0 med  50.3 p95   100  
+          "Access code four, eight, two, six. Confirmed."
+
+[ 44.20s] pacer block              f0 med  49.3 p95   153  
+          "The FitnessGram Pacer Test is a multistage aerobic capacity test that progressively gets more difficult as it continues. The twenty meter pacer test will begin in thirty seconds. Line up at the start. The running speed starts slowly, but gets faster each minute after you hear this signal. A single lap should be completed each time you hear this sound. Remember to run in a straight line, and run as long as possible. The second time you fail to complete a lap before the sound, your test is over. The test will begin on the word start. On your mark. Get ready. Start."
+
