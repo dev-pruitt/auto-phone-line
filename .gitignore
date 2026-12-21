@@ -2,5 +2,6 @@
 node_modules/
 agent-queue.json
 *.wav
-assets/
+assets/*.wav
+assets/*.txt
 .DS_Store

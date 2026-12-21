@@ -4,6 +4,8 @@ A callable **AUTO phone line** and desktop app that recreates the autopilot's vo
 
 No movie audio is used. The voice is synthesized: `say -v Ralph` + a pitch resample + light EQ. Articulation was verified with Whisper transcription against a reference clip.
 
+![AUTO phone call in progress](assets/demo-call.gif)
+
 ## What you get
 
 ```
