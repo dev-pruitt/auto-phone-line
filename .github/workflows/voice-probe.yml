@@ -1,0 +1,22 @@
+name: voice-probe
+on:
+  workflow_dispatch: {}
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: GET health from datacenter
+        run: |
+          curl -s -m 20 -o /dev/null -w "health: %{http_code}\n" https://auto.t64.org/health
+      - name: POST tts from datacenter
+        env:
+          SECRET: ${{ secrets.VAPI_PATH_SECRET }}
+        run: |
+          curl -s -m 90 -o /tmp/out.pcm -w "tts: %{http_code} %{size_download}b %{time_total}s\n" \
+            -X POST "https://auto.t64.org/s/$SECRET/tts" \
+            -H 'Content-Type: application/json' \
+            -d '{"message":{"type":"voice-request","text":"All systems nominal.","sampleRate":16000}}'
+          echo "first bytes:"; head -c 16 /tmp/out.pcm | xxd | head -1
+      - name: headers check (cf-mitigated?)
+        run: |
+          curl -s -m 20 -D - -o /dev/null https://auto.t64.org/health | grep -iE "^HTTP|cf-mitigated|server:" | head -5
