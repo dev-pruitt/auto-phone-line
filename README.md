@@ -173,3 +173,16 @@ found (spawn ENOENT). Already fixed in the plists.
 - Vapi assistant URLs + voice.server.secret updated to match.
 Remaining (user-side, not in repo): rotate the exposed Lumo API key in the
 Proton dashboard if it was ever shared outside this machine.
+
+### 2026-12-22 — Vapi calls blocked at Cloudflare edge (resolved)
+Symptom: every call died in ~110 ms with pipeline-error-custom-voice-failed.
+Root cause: Cloudflare bot protection (Bot Fight Mode + managed challenge) on
+t64.org answered Vapi's datacenter IPs with 403 `cf-mitigated: challenge`
+before requests reached this Mac. Home curl always passed.
+Fix: (1) WAF custom skip rule on the t64.org zone:
+    http.host eq "auto.t64.org" and starts_with(http.request.uri.path, "/s/")
+    action skip, phases managed/sbfm/ratelimit, products securityLevel,uaBlock,bic
+(2) Bot Fight Mode toggled OFF (free plan: cannot be skipped by WAF rules).
+Verified from a GitHub Actions datacenter runner: health 200, tts 200.
+Zone token stored in .env as CLOUDFLARE_API_TOKEN; skill at
+~/.agents/skills/cloudflare-waf-acl/SKILL.md.
