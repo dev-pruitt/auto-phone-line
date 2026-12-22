@@ -800,6 +800,9 @@ async function agentTurn(agentMessages) {
 // ---------- server ----------
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  // Request log (path only, never secrets): lets us see whether Vapi's calls arrive.
+  const _logPath = url.pathname.replace(/^\/s\/[^/]+\//, '/s/<secret>/');
+  res.on('finish', () => console.log(`[req] ${new Date().toISOString()} ${req.method} ${_logPath} -> ${res.statusCode} ua=${String(req.headers['user-agent']||'').slice(0,40)}`));
   try {
     if (req.method === 'POST' && url.pathname === '/twilio/voice') return await handleVoice(req, res);
     if (req.method === 'POST' && url.pathname === '/twilio/pin') return await handlePin(req, res);
