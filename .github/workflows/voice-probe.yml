@@ -20,3 +20,12 @@ jobs:
       - name: headers check (cf-mitigated?)
         run: |
           curl -s -m 20 -D - -o /dev/null https://auto.t64.org/health | grep -iE "^HTTP|cf-mitigated|server:" | head -5
+      - name: capture 403 body
+        env:
+          SECRET: ${{ secrets.VAPI_PATH_SECRET }}
+        run: |
+          curl -s -m 30 -D /tmp/h.txt -o /tmp/b.html -X POST "https://auto.t64.org/s/$SECRET/tts" -H 'Content-Type: application/json' -d '{}'
+          head -20 /tmp/h.txt
+          echo "--- body snippets ---"
+          grep -oiE "bot fight|managed challenge|challenge-platform|turnstile|captcha|just a moment|cf-chl|attention required" /tmp/b.html | sort | uniq -c | head -10
+          head -c 400 /tmp/b.html
