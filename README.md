@@ -165,3 +165,11 @@ Named tunnel `auto-line` (id c549f7e7-…) replaces all ephemeral tunnels.
      KeepAlive + RunAtLoad) — they survive reboots and crashes.
 Note: launchd needs an EnvironmentVariables/PATH block or ffmpeg/say aren't
 found (spawn ENOENT). Already fixed in the plists.
+
+### Hygiene applied 2026-12-22
+- VAPI_SECRET rotated off dev-test-secret to a 48-char random value
+  (openssl rand -hex 24). Old secret verified rejected (401), new secret
+  verified on both /v1 and /tts through https://auto.t64.org.
+- Vapi assistant URLs + voice.server.secret updated to match.
+Remaining (user-side, not in repo): rotate the exposed Lumo API key in the
+Proton dashboard if it was ever shared outside this machine.
