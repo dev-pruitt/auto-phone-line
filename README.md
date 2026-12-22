@@ -144,3 +144,24 @@ npm run audit
 ## License
 
 MIT. *WALL-E* is © Disney/Pixar — this project uses none of the film's audio; AUTO's characterization references the film's public depiction.
+
+### Tunnel incident 3 — 2026-12-22 (trycloudflare DNS outage)
+Quick tunnels broke a third time: Cloudflare stopped publishing new
+trycloudflare.com hostnames to DNS (NXDOMAIN for new names; existing name
+also went "Tunnel not found"). Cloudflared itself was healthy — DNS was not.
+Swapped to a localhost.run ssh tunnel: https://90cc98488863bc.app.lhr.life
+Vapi assistant + .env repointed; LLM + TTS verified 200.
+localhost.run free tier: hostname rotates + slight delay. NOT permanent either.
+PERMANENT FIX (needs browser auth once): cloudflared login -> named tunnel ->
+CNAME auto.t64.org -> service http://localhost:4174. Then the URL never changes.
+
+### Permanent tunnel deployed — auto.t64.org (2026-12-22)
+Named tunnel `auto-line` (id c549f7e7-…) replaces all ephemeral tunnels.
+  - DNS: auto.t64.org CNAME -> tunnel (created via `cloudflared tunnel route dns`)
+  - Config: ~/.cloudflared/config.yml
+  - Vapi assistant + .env point at https://auto.t64.org (never changes)
+  - Both phone-server and cloudflared run under launchd
+    (~/Library/LaunchAgents/org.t64.auto-line.plist / org.t64.auto-tunnel.plist,
+     KeepAlive + RunAtLoad) — they survive reboots and crashes.
+Note: launchd needs an EnvironmentVariables/PATH block or ffmpeg/say aren't
+found (spawn ENOENT). Already fixed in the plists.
